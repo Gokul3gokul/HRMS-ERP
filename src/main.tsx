@@ -122,7 +122,7 @@ function read() {
 function Brand({ name }: { name: string }) {
   return (
     <div className="brand">
-      <img src="/qs-logo.png" alt="QS" className="brand-logo" />
+      <img src="./qs-logo.png" alt="QS" className="brand-logo" />
       <b>{name}</b>
     </div>
   );
