@@ -1,0 +1,93 @@
+.chart-explorer {
+  margin: 18px 0;
+  width: 100%;
+  min-width: 0;
+}
+.chart-selectors {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.chart-selectors label {
+  flex: 1;
+  max-width: 320px;
+  min-width: 180px;
+  margin: 0;
+}
+.chart-canvas {
+  height: 360px;
+  margin-top: 16px;
+}
+.chart-explorer.chart-full,
+.chart-explorer:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  width: 100%;
+  height: 100dvh;
+  overflow: auto;
+  background: var(--card);
+  padding: 24px;
+  border-radius: 0;
+  margin: 0;
+}
+.chart-full .chart-canvas {
+  height: calc(100dvh - 245px);
+  min-height: 260px;
+}
+.chart-table {
+  max-height: 480px;
+}
+.export-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  margin: 12px 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.export-row small {
+  display: block;
+  margin-top: 3px;
+}
+.multi > div {
+  z-index: 6;
+}
+.multi > div > label {
+  font-size: 14px;
+}
+.export-row .primary {
+  white-space: nowrap;
+}
+.chart-explorer .recharts-legend-wrapper {
+  max-width: 100%;
+}
+@media (max-width: 650px) {
+  .chart-canvas {
+    height: 300px;
+  }
+  .chart-explorer.chart-full {
+    padding: 12px;
+  }
+  .chart-explorer .panel-head {
+    flex-wrap: wrap;
+  }
+  .chart-selectors {
+    gap: 8px;
+  }
+  .chart-selectors label {
+    min-width: 140px;
+  }
+}
+@media print {
+  .export-row,
+  .chart-selectors,
+  .chart-explorer {
+    display: none !important;
+  }
+}
