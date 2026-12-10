@@ -1,0 +1,93 @@
+.crm-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(430px, 100vw);
+  z-index: 100;
+  overflow: auto;
+  background: var(--card, white);
+  box-shadow: -5px 0 25px #0002;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.crm-control,
+.crm-section {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #8883;
+}
+.crm-control strong {
+  width: 100%;
+}
+.crm-control input[type="number"] {
+  width: 72px;
+}
+.record-grid {
+  table-layout: fixed;
+  min-width: 100%;
+}
+.record-grid td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record-grid th {
+  position: relative;
+}
+.resize-column {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.crm-fields,
+.crm-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.crm-fields label {
+  display: grid;
+  gap: 5px;
+}
+.crm-wide {
+  grid-column: 1/-1;
+}
+.crm-kanban {
+  display: flex;
+  overflow: auto;
+  gap: 12px;
+}
+.crm-kanban section {
+  min-width: 170px;
+}
+.crm-drawer button,
+.crm-control button,
+.crm-kanban button {
+  padding: 6px 10px;
+  border: 1px solid #8884;
+  border-radius: 5px;
+}
+.crm-kanban button {
+  display: block;
+  margin: 8px 0;
+}
+.crm-entry {
+  padding: 12px;
+  border-bottom: 1px solid #8883;
+}
+.crm-entry summary {
+  cursor: pointer;
+}
+@media (max-width: 850px) {
+  .crm-split,
+  .crm-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

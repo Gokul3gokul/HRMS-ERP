@@ -67,6 +67,8 @@ import {MapPinned,History,Tablet,Settings} from "lucide-react";
 import {migrateLocations,auditLocations} from "./locationModel";
 import Dashboard from "./Dashboard";
 import Module from "./Modules";
+import { customers, migrateBusiness, logActivity } from "./business";
+import { BusinessPage, BusinessRecord } from "./BusinessRecords";
 import { Profile } from "./Employees";
 import { Analytics } from "./Analytics";
 
@@ -106,7 +108,7 @@ function fresh() {
   };
   makePayroll(db, r);
   db.Payroll.push(r);
-  return migrateLocations(db);
+  return migrateBusiness(migrateLocations(db));
 }
 function read() {
   const s = localStorage.getItem(key);
@@ -114,7 +116,7 @@ function read() {
     try {
       const data = JSON.parse(s);
       if (Array.isArray(data.Employees) && Array.isArray(data.Workflows))
-        return migrateLocations(migrate(data as DB));
+        return migrateBusiness(migrateLocations(migrate(data as DB)));
     } catch {}
   }
   return fresh();
@@ -281,7 +283,12 @@ function App() {
     try {
       const raw = localStorage.getItem(key);
       const saved = raw ? JSON.parse(raw) : undefined;
-      if (!saved?.CompanyIdentity || !saved?.WorkforceVersion || !saved?.OfficeLocations)
+      if (
+        !saved?.CompanyIdentity ||
+        !saved?.WorkforceVersion ||
+        !saved?.OfficeLocations ||
+        !saved?.BusinessVersion
+      )
         localStorage.setItem(key, JSON.stringify(db));
     } catch {
       toast(
@@ -324,7 +331,19 @@ function App() {
     try {
       const d = read();
       const before = {Employees:d.Employees.map(e=>({...e})), OfficeLocations:d.OfficeLocations.map(o=>({...o}))};
+      const times = new Map(d.Timesheets.map((r) => [r.id, JSON.stringify(r)]));
       fn(d);
+      for (const row of d.Timesheets)
+        if (row.projectId && times.get(row.id) !== JSON.stringify(row))
+          logActivity(
+            d,
+            "Projects",
+            row.projectId,
+            "Timesheet · " + row.status,
+            me,
+            "Note",
+            [row.date, row.task, row.hours + " hours"].join(" · "),
+          );
       auditLocations(before,d,role,me);
       const time = new Date().toISOString();
       d.Audit.unshift({ id: id(), name: message, time, role, person });
@@ -454,7 +473,11 @@ function App() {
                     {items
                       .filter((k) => allowed.includes(k))
                       .map((k) => {
-                        const I = icons[navNames.indexOf(k)];
+                        const I =
+                          icons[navNames.indexOf(k)] ||
+                          (k === "Project Management"
+                            ? BriefcaseBusiness
+                            : UsersRound);
                         return (
                           <NavLink key={k} title={k} to={path(k)}>
                             <I size={18} />
@@ -633,12 +656,55 @@ function App() {
                 </>
               )}
               <Route path="/reports/leave" element={<Analytics report />} />
+              {allowed
+                .filter((k) => customers.includes(k))
+                .map((k) => (
+                  <Route
+                    key={k}
+                    path={path(k) + "/:rid"}
+                    element={<BusinessRecord key={loc.pathname} kind={k} />}
+                  />
+                ))}
+              {allowed.includes("Project Management") && (
+                <>
+                  <Route
+                    path="/project-management/:rid"
+                    element={
+                      <BusinessRecord key={loc.pathname} kind="Projects" />
+                    }
+                  />
+                  <Route
+                    path="/project-management/task/:rid"
+                    element={<BusinessRecord key={loc.pathname} kind="Tasks" />}
+                  />
+                  <Route
+                    path="/projects"
+                    element={<Navigate to="/project-management" replace />}
+                  />
+                  <Route
+                    path="/tasks"
+                    element={
+                      <Navigate
+                        to="/project-management?view=All+Tasks"
+                        replace
+                      />
+                    }
+                  />
+                </>
+              )}
               {allowed.map((k) => (
                 <Route
                   key={k}
                   path={path(k)}
                   element={
-                    workspacePages.includes(k) ? <Workspace key={k+role} page={k}/> : k === "Dashboard" ? (
+                    customers.includes(k) || k === "Project Management" ? (
+                      <BusinessPage
+                        key={k + role}
+                        kind={k === "Project Management" ? "Projects" : k}
+                      />
+                    ) : workspacePages.includes(k) ? (
+                      <Workspace key={k + role} page={k} />
+                    ) : k === "Dashboard" ? (
                       <Dashboard />
                     ) : (
                       <Module key={k + role} k={k} />

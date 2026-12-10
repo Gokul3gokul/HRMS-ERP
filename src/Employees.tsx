@@ -22,18 +22,12 @@ import {
 import { useApp, Avatar, Badge, Tabs, Empty, Panel, kv, saveCSV } from "./ui";
 import { balance, pay, personName, validate } from "./engine";
 import { DepartmentSelect } from "./ReportFilters";
-import { useEditor, Slip } from "./records";
+import { useEditor, Slip, Details } from "./records";
 
-const columns = [
-  "name",
-  "id",
-  "email",
-  "dept",
-  "title",
-  "location",
-  "date",
-  "status",
-];
+import { RecordGrid } from "./RecordGrid";
+import { employeeColumns } from "./viewModel";
+import { useFormLayout } from "./FormLayout";
+
 const labels: Record<string, string> = {
   id: "Employee ID",
   name: "Full name",
@@ -313,194 +307,109 @@ function Import() {
   );
 }
 export function Directory() {
-  const { db, role, modal, change } = useApp(),
-    nav = useNavigate(),
-    [location, L] = useState(""),
-    [departments, D] = useState<string[]>([]),
-    [status, S] = useState(""),
-    [q, Q] = useState(""),
-    [deleted, X] = useState(false),
-    [sort, O] = useState({ k: "id", asc: true }),
-    [page, P] = useState(1);
-  const staff = db.Employees.filter(
-      (e) =>
-        Boolean(e.deleted) === deleted &&
-        (!location || e.location === location) &&
-        (!status || e.status === status) &&
-        (!departments.length || departments.includes(e.dept)) &&
-        [e.name, e.id, e.email].some((s) =>
-          s.toLowerCase().includes(q.toLowerCase()),
-        ),
-    ).sort(
-      (a, b) =>
-        (a[sort.k] || "").localeCompare(b[sort.k] || "", undefined, {
-          numeric: true,
-        }) * (sort.asc ? 1 : -1),
-    ),
-    pages = Math.max(1, Math.ceil(staff.length / 8)),
-    p = Math.min(pages, page);
-  return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>
-          {deleted ? "Deleted employees" : "Employee directory"}{" "}
-          <small>{staff.length}</small>
-        </h2>
-        {isHR(role) && (
-          <div className="buttons">
-            <button
-              className="secondary"
-              onClick={() => {
-                X(!deleted);
-                P(1);
-              }}
-            >
-              {deleted ? "View directory" : "Deleted employees"}
-            </button>
-            <button
-              className="secondary"
-              onClick={() =>
-                modal({ title: "Bulk add employees", content: <Import /> })
-              }
-            >
-              Bulk add employees
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="range-pills">
-        {["", ...locations].map((s) => (
-          <button
-            className={s === location ? "chosen" : ""}
-            key={s}
-            onClick={() => {
-              L(s);
-              P(1);
-            }}
-          >
-            {s || "All locations"}
-          </button>
-        ))}
-      </div>
-      <div className="table-tools">
-        <input
-          aria-label="Search employees"
-          placeholder="Search name, email or ID"
-          value={q}
-          onChange={(e) => {
-            Q(e.target.value);
-            P(1);
-          }}
-        />
-        <DepartmentSelect
-          db={db}
-          value={departments}
-          set={(v) => {
-            D(v);
-            P(1);
-          }}
-        />
-        <select
-          aria-label="Employment status"
-          value={status}
-          onChange={(e) => {
-            S(e.target.value);
-            P(1);
-          }}
-        >
-          <option value="">All statuses</option>
-          {allStatuses.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </div>
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              {columns.map((k) => (
-                <th key={k}>
-                  <button
-                    onClick={() =>
-                      O({ k, asc: k === sort.k ? !sort.asc : true })
-                    }
-                  >
-                    {labels[k]} {k === sort.k ? (sort.asc ? "↑" : "↓") : ""}
-                  </button>
-                </th>
-              ))}
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {staff.slice((p - 1) * 8, p * 8).map((e) => (
-              <tr key={e.id}>
-                {columns.map((k) => (
-                  <td key={k}>
-                    {k === "name" ? (
-                      <button
-                        className="cell-name"
-                        onClick={() => nav("/employees/" + e.id)}
-                      >
-                        <Avatar name={e.name} />
-                        {e.name}
-                      </button>
-                    ) : k === "location" ? (
-                      <LocationBadge s={e.location} />
-                    ) : k === "status" ? (
-                      <Badge s={e.status} />
-                    ) : (
-                      e[k]
-                    )}
-                  </td>
-                ))}
-                <td>
-                  {deleted ? (
-                    <button
-                      className="manage"
-                      onClick={() =>
-                        change(
-                          "Restored " + e.name,
-                          (d) => {
-                            const r = d.Employees.find((x) => x.id === e.id)!;
-                            delete r.deleted;
-                            r.status = r.previousStatus || "Active";
-                          },
-                          e.id,
-                        )
-                      }
-                    >
-                      Restore
-                    </button>
-                  ) : (
-                    <button
-                      className="manage"
-                      aria-label={"Manage " + e.name}
-                      onClick={() => nav("/employees/" + e.id)}
-                    >
-                      Manage
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!staff.length && <Empty />}
-      </div>
-      <div className="pager">
-        <small>
-          Page {p} of {pages}
-        </small>
-        <button disabled={p === 1} onClick={() => P(p - 1)}>
-          Previous
-        </button>
-        <button disabled={p === pages} onClick={() => P(p + 1)}>
-          Next
-        </button>
-      </div>
-    </section>
-  );
+ const { db, role, me, modal, change } = useApp(),
+   nav = useNavigate();
+ const [deleted, toggle] = useState(false);
+ const systems: Record<string, (r: Row) => boolean> = {
+   "All Employees": () => true,
+   "Active Employees": (r) => r.status === "Active",
+   "Inactive Employees": (r) => r.status === "Inactive",
+   "My Team": (r) => db.Employees.find((x) => x.id === r.id)?.manager === me,
+ };
+ for (const loc of locations)
+   systems[(loc === "Work from home" ? "Work From Home" : loc) + " Employees"] =
+     (r) => r.location === loc;
+ const rows = db.Employees.filter((e) => !!e.deleted === deleted);
+ return (
+   <Panel
+     title={deleted ? "Deleted employees" : "Employee directory"}
+     side={
+       isHR(role) && (
+         <div className="buttons">
+           <button className="secondary" onClick={() => toggle(!deleted)}>
+             {deleted ? "View directory" : "Deleted employees"}
+           </button>
+           <button
+             className="secondary"
+             onClick={() =>
+               modal({ title: "Bulk add employees", content: <Import /> })
+             }
+           >
+             Bulk add employees
+           </button>
+         </div>
+       )
+     }
+   >
+     <RecordGrid
+       name="Employees"
+       fields={employeeColumns}
+       defaults={employeeColumns.slice(0, 5).map((f) => f.key)}
+       systems={systems}
+       rows={rows.map((e) => ({
+         ...e,
+         manager: e.manager ? personName(db, e.manager) : "",
+       }))}
+       quickTools={(v, set) => (
+         <>
+           <div className="range-pills">
+             {["", ...locations].map((s) => (
+               <button
+                 key={s}
+                 className={s === (v.location?.[0] || "") ? "chosen" : ""}
+                 onClick={() => set("location", s ? [s] : [])}
+               >
+                 {s || "All locations"}
+               </button>
+             ))}
+           </div>
+           <div className="table-tools">
+             <DepartmentSelect
+               db={db}
+               value={v.dept || []}
+               set={(values) => set("dept", values)}
+             />
+             <select
+               aria-label="Employment status"
+               value={v.status?.[0] || ""}
+               onChange={(e) =>
+                 set("status", e.target.value ? [e.target.value] : [])
+               }
+             >
+               <option value="">All statuses</option>
+               {allStatuses.map((s) => (
+                 <option key={s}>{s}</option>
+               ))}
+             </select>
+           </div>
+         </>
+       )}
+       open={(r) => nav("/employees/" + r.id)}
+       action={
+         deleted
+           ? (r) => (
+               <button
+                 className="manage"
+                 onClick={() =>
+                   change(
+                     "Restored " + r.name,
+                     (d) => {
+                       const e = d.Employees.find((x) => x.id === r.id)!;
+                       delete e.deleted;
+                       e.status = e.previousStatus || "Active";
+                     },
+                     r.id,
+                   )
+                 }
+               >
+                 Restore
+               </button>
+             )
+           : undefined
+       }
+     />
+   </Panel>
+ );
 }
 function usePhoto(onFile: (url: string, name: string) => void) {
   const { toast } = useApp();
@@ -518,14 +427,44 @@ function usePhoto(onFile: (url: string, name: string) => void) {
     reader.readAsDataURL(file);
   };
 }
+function useEmployeeLayout() {
+  return useFormLayout(
+    "Employee",
+    Object.entries(labels).map(([key, label]) => ({
+      key,
+      label,
+      required: [
+        "name",
+        "id",
+        "email",
+        "dept",
+        "title",
+        "location",
+        "date",
+        "salary",
+        "status",
+      ].includes(key),
+    })),
+    sections,
+  );
+}
 function Edit({ employee: e }: { employee: Row }) {
+  const layout = useEmployeeLayout();
   const { db, change } = useApp(),
     nav = useNavigate(),
     [v, V] = useState({ ...e }),
     [saved, done] = useState(false),
+    [closeToList, setClose] = useState(false),
     dirty = !saved && JSON.stringify(v) !== JSON.stringify(e),
     block = useBlocker(dirty),
-    update = (k: string, s: string) => V((x) => ({ ...(k==="location" && !x.radius ? {radius:db.LocationSettings[0].radius} : {}), ...x, [k]: s })),
+    update = (k: string, s: string) =>
+      V((x) => ({
+        ...(k === "location" && !x.radius
+          ? { radius: db.LocationSettings[0].radius }
+          : {}),
+        ...x,
+        [k]: s,
+      })),
     photo = usePhoto((url) => update("photo", url));
   useEffect(() => {
     if (!dirty) return;
@@ -543,12 +482,14 @@ function Edit({ employee: e }: { employee: Row }) {
     }
   }, [block]);
   useEffect(() => {
-    if (saved) nav("/employees/" + e.id, { replace: true });
+    if (saved)
+      nav(closeToList ? "/employees" : "/employees/" + e.id, { replace: true });
   }, [saved]);
   return (
     <>
       <div className="page-title">
         <h1>Edit employee</h1>
+        {layout.controls}
         <button className="secondary" onClick={() => nav("/employees/" + e.id)}>
           Cancel
         </button>
@@ -565,7 +506,7 @@ function Edit({ employee: e }: { employee: Row }) {
                   Object.entries(v).filter(([k, s]) => s !== e[k]),
                 );
                 const next = { ...current, ...changes };
-                assign(d,next);
+                assign(d, next);
                 checkEmployee(d, next);
                 for (const k of ["dept", "location", "status"])
                   if (next[k] !== current[k])
@@ -583,17 +524,21 @@ function Edit({ employee: e }: { employee: Row }) {
             done(true);
         }}
       >
-        {Object.entries(sections).map(([title, keys]) => (
+        {Object.entries(layout.sections).map(([title, keys]) => (
           <Panel key={title} title={title}>
             <div className="edit-grid">
               {keys.map((k) => {
                 const opts = options(db, k, v);
                 return (
-                  <label key={k}>
+                  <label
+                    key={k}
+                    className={layout.setting(k)?.wide ? "crm-wide" : ""}
+                  >
                     {labels[k]}
                     {k === "manager" ? (
                       <select
                         aria-label={labels[k]}
+                        disabled={layout.setting(k)?.locked}
                         value={v[k] || ""}
                         onChange={(ev) => update(k, ev.target.value)}
                       >
@@ -609,6 +554,7 @@ function Edit({ employee: e }: { employee: Row }) {
                     ) : opts ? (
                       <select
                         aria-label={labels[k]}
+                        disabled={layout.setting(k)?.locked}
                         value={v[k] || ""}
                         onChange={(ev) => update(k, ev.target.value)}
                       >
@@ -620,7 +566,7 @@ function Edit({ employee: e }: { employee: Row }) {
                     ) : (
                       <input
                         aria-label={labels[k]}
-                        readOnly={k === "id"}
+                        readOnly={k === "id" || layout.setting(k)?.locked}
                         type={
                           ["email", "personalEmail"].includes(k)
                             ? "email"
@@ -641,7 +587,9 @@ function Edit({ employee: e }: { employee: Row }) {
                 );
               })}
             </div>
-            {title === "Work location and shift" && <AssignmentFields db={db} v={v} update={update}/>}
+            {title === "Work location and shift" && (
+              <AssignmentFields db={db} v={v} update={update} />
+            )}
             {title === "Personal information" && (
               <label>
                 Profile photo
@@ -661,8 +609,19 @@ function Edit({ employee: e }: { employee: Row }) {
             )}
           </Panel>
         ))}
-        <button className="primary" type="submit">
+        <button
+          className="primary"
+          type="submit"
+          onClick={() => setClose(false)}
+        >
           Save changes
+        </button>
+        <button
+          type="submit"
+          className="secondary"
+          onClick={() => setClose(true)}
+        >
+          Save and Close
         </button>
       </form>
     </>
@@ -711,9 +670,13 @@ const profileTabs = [
   "Documents",
   "Assets",
   "Performance",
+  "General",
+  "Timesheets",
+  "Related Records",
   "Audit history",
 ];
 export function Profile({ edit = false }: { edit?: boolean }) {
+  const layout = useEmployeeLayout();
   const { db, role, me, modal, change } = useApp(),
     nav = useNavigate(),
     { employeeId } = useParams(),
@@ -754,9 +717,14 @@ export function Profile({ edit = false }: { edit?: boolean }) {
       </>
     );
   if (edit && admin) return <Edit key={e.id} employee={e} />;
-  const tabs = profileTabs.filter(
+  const tabs = [
+      "General",
+      ...Object.keys(layout.sections),
+      ...profileTabs.filter((t) => !sections[t] && t !== "General"),
+    ].filter(
       (t) =>
         privateAccess ||
+        t === "General" ||
         t === "Employment information" ||
         t === "Work location and shift" ||
         (role === "Finance Admin" && t === "Payroll"),
@@ -782,21 +750,35 @@ export function Profile({ edit = false }: { edit?: boolean }) {
     ) : (
       <Avatar name={e.name} size={60} />
     );
+  const keys = (layout.sections[tab] || []).filter(
+    (key) =>
+      key !== "salary" &&
+      (privateAccess ||
+        !sections["Personal information"].includes(key) ||
+        key === "name"),
+  );
   let body;
-  if (tab === "Personal information")
+  if (tab === "General")
+    body = kv(
+      pairs({ ...e, manager: personName(db, e.manager) }, [
+        "name",
+        "id",
+        "dept",
+        "title",
+        "email",
+        "manager",
+        "status",
+      ]),
+    );
+  else if (tab === "Personal information")
     body = (
       <>
         {pic}
-        {kv(pairs(e, sections[tab]))}
+        {kv(pairs({ ...e, manager: personName(db, e.manager) }, keys))}
       </>
     );
   else if (tab === "Employment information")
-    body = kv(
-      pairs(
-        { ...e, manager: personName(db, e.manager) },
-        sections[tab].filter((k) => k !== "salary"),
-      ),
-    );
+    body = kv(pairs({ ...e, manager: personName(db, e.manager) }, keys));
   else if (tab === "Work location and shift")
     body = (
       <>
@@ -804,6 +786,7 @@ export function Profile({ edit = false }: { edit?: boolean }) {
           pairs(
             {
               ...e,
+              manager: personName(db, e.manager),
               shift:
                 rows("Shifts")
                   .filter((x) => x.date <= today() && x.status === "Assigned")
@@ -811,15 +794,26 @@ export function Profile({ edit = false }: { edit?: boolean }) {
                 e.shift ||
                 "General",
             },
-            sections[tab],
+            keys,
           ),
         )}
-        {(privateAccess || (role==="Manager" && e.manager===me)) && <>
-        {hasOffice(e)&&<p>Assigned office: {officeFor(db,e)?.name||"Unassigned"} ({officeFor(db,e)?.radius||"-"} m)</p>}
-        {hasHome(e)&&<p>{e.homeName||"Home"}: {e.lat}, {e.lon} ({e.radius||"-"} m)</p>}
-        {e.location==="Field"&&<p>Anywhere check-in enabled</p>}
-        <p>Assignment status: {e.assignmentStatus||"Active"}</p>
-        </>}
+        {(privateAccess || (role === "Manager" && e.manager === me)) && (
+          <>
+            {hasOffice(e) && (
+              <p>
+                Assigned office: {officeFor(db, e)?.name || "Unassigned"} (
+                {officeFor(db, e)?.radius || "-"} m)
+              </p>
+            )}
+            {hasHome(e) && (
+              <p>
+                {e.homeName || "Home"}: {e.lat}, {e.lon} ({e.radius || "-"} m)
+              </p>
+            )}
+            {e.location === "Field" && <p>Anywhere check-in enabled</p>}
+            <p>Assignment status: {e.assignmentStatus || "Active"}</p>
+          </>
+        )}
         <h4>Location history</h4>
         {table(
           ["Date", "Activity"],
@@ -1097,6 +1091,55 @@ export function Profile({ edit = false }: { edit?: boolean }) {
         )}
       </>
     );
+  else if (tab === "Timesheets")
+    body = table(
+      ["Date", "Project", "Task", "Hours", "Status"],
+      rows("Timesheets"),
+      ["date", "project", "task", "hours", "status"],
+    );
+  else if (tab === "Related Records")
+    body = (
+      <>
+        {[
+          "Attendance",
+          "Leave",
+          "Timesheets",
+          "Expenses",
+          "Assets",
+          "Documents",
+        ].map((k) => (
+          <section key={k}>
+            <h3>{k}</h3>
+            {rows(k).map((r) => (
+              <button
+                className="line"
+                key={r.id}
+                onClick={() =>
+                  k === "Documents"
+                    ? Q({ section: k })
+                    : modal({ title: k, content: <Details k={k} rid={r.id} /> })
+                }
+              >
+                {r.name || r.project || r.type || r.id} · {r.date} · {r.status}
+              </button>
+            ))}
+          </section>
+        ))}
+        <h3>Projects</h3>
+        {db.Projects.filter(
+          (p) =>
+            p.owner === e.id ||
+            db.TeamMembers.some(
+              (m) => m.projectId === p.id && m.person === e.id,
+            ) ||
+            db.Tasks.some((t) => t.projectId === p.id && t.owner === e.id),
+        ).map((p) => (
+          <button key={p.id} onClick={() => nav("/project-management/" + p.id)}>
+            {p.name}
+          </button>
+        ))}
+      </>
+    );
   else if (tab === "Performance")
     body = table(
       ["Goal", "KPI", "Rating", "Increment %", "Appraisal status"],
@@ -1124,6 +1167,7 @@ export function Profile({ edit = false }: { edit?: boolean }) {
         {pic}
         <div>
           <h1>{e.name}</h1>
+          <small>Reporting manager · {personName(db, e.manager)}</small>
           <p>
             {e.id} · {e.email}
           </p>
@@ -1141,6 +1185,31 @@ export function Profile({ edit = false }: { edit?: boolean }) {
           </button>
         )}
       </section>
+      <div className="buttons">
+        <button className="secondary" onClick={() => window.location.reload()}>
+          Refresh
+        </button>
+        {admin && (
+          <>
+            <button className="secondary" onClick={() => editor("Employees")}>
+              New
+            </button>
+            <button
+              className="secondary"
+              onClick={() =>
+                save(
+                  e.status === "Active"
+                    ? "Deactivated employee"
+                    : "Activated employee",
+                  { status: e.status === "Active" ? "Inactive" : "Active" },
+                )
+              }
+            >
+              {e.status === "Active" ? "Deactivate" : "Activate"}
+            </button>
+          </>
+        )}
+      </div>
       <div className="sticky-tabs">
         <Tabs items={tabs} value={tab} onChange={(s) => Q({ section: s })} />
       </div>

@@ -2,6 +2,7 @@ import {punch} from "./locationModel";
 import { ExportLauncher } from "./LeaveExport";
 import { monthEnd } from "./workforce";
 import { Directory } from "./Employees";
+import { WeeklyTime } from "./ProjectTime";
 import { useState, useEffect } from "react";
 import {
   Search,
@@ -527,7 +528,7 @@ const tabs: Record<string, string[]> = {
   Attendance: ["Daily", "Monthly", "Corrections"],
   Leave: ["Requests", "Calendar"],
   Recruitment: ["Pipeline", "Jobs", "Candidates"],
-  Timesheets: ["Entries", "Weekly calendar"],
+  Timesheets: ["Entries", "Weekly calendar", "Weekly timesheet"],
   Shifts: ["Allocations", "Weekly calendar"],
   Training: ["Enrollments", "Courses"],
   Performance: ["Goals", "Performance report"],
@@ -595,6 +596,8 @@ export default function Module({ k }: { k: string }) {
       </>
     );
   else if (k === "Employees" && tab === "Directory") body = <Directory />;
+  else if (k === "Timesheets" && tab === "Weekly timesheet")
+    body = <WeeklyTime />;
   else if (tab === "Performance report") {
     const goals = personRows(db, k, role, me);
     body = (
@@ -702,7 +705,11 @@ export default function Module({ k }: { k: string }) {
     const staff =
       role === "Employee"
         ? db.Employees.filter((e) => e.id === me)
-        : db.Employees.filter((e) => e.status === "Active" && (role !== "Manager" || e.id === me || e.manager === me));
+        : db.Employees.filter(
+            (e) =>
+              e.status === "Active" &&
+              (role !== "Manager" || e.id === me || e.manager === me),
+          );
     body = (
       <Panel
         title={tab + " attendance"}

@@ -51,10 +51,25 @@ export const groups: Record<string, string[]> = {
   "Finance & support": ["Payroll", "Expenses", "Assets", "Help desk"],
   Organization: ["Reports", "Administration"],
   Workspace: workspacePages,
+  "Customer Management": [
+    "Accounts",
+    "Contacts",
+    "Leads",
+    "Opportunities",
+    "Activities",
+    "Cases",
+    "Quotes",
+    "Contracts",
+    "Campaigns",
+  ],
+  "Project Operations": ["Project Management"],
 };
 export const path = (s: string) => workspacePages.includes(s) ? "/workspace/"+workspaceRoutes[workspacePages.indexOf(s)] : "/" + s.toLowerCase().replaceAll(" ", "-");
 const access: Record<string, string[]> = {
-  Manager: [...workspacePages.slice(0,2),
+  Manager: [
+    ...groups["Customer Management"],
+    "Project Management",
+    ...workspacePages.slice(0, 2),
     "Dashboard",
     "Employees",
     "Attendance",
@@ -69,7 +84,10 @@ const access: Record<string, string[]> = {
     "Exit",
     "Reports",
   ],
-  Employee: [...workspacePages.slice(0,2),
+  Employee: [
+    "Project Management",
+    "Activities",
+    ...workspacePages.slice(0, 2),
     "Dashboard",
     "Employees",
     "Attendance",

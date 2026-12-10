@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx --test src/workflows.test.ts src/workforce.test.ts src/leaveWorkbook.test.ts src/locationModel.test.ts"
+    "test": "tsx --test src/workflows.test.ts src/workforce.test.ts src/leaveWorkbook.test.ts src/locationModel.test.ts src/business.test.ts"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

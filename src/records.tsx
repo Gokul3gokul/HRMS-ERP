@@ -75,9 +75,17 @@ export function canCreate(k: string, role: string) {
     return isHR(role) || role === "Manager";
   return role !== "CEO / Management";
 }
+import { ProjectTimeEntry } from "./ProjectTime";
 export function useEditor() {
   const { db, role, me, modal, change } = useApp();
   return (k: string, old?: Row, initial?: Record<string, string>) => {
+    if (k === "Timesheets") {
+      modal({
+        title: old ? "Edit timesheet" : "New timesheet",
+        content: <ProjectTimeEntry old={old} initial={initial} />,
+      });
+      return;
+    }
     const employeeOnly = role === "Employee",
       fields = schema[k].fields.filter(
         (f) => !(employeeOnly && f.key === "person"),

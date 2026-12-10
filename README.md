@@ -1,4 +1,4 @@
-﻿# QubeSpace LLP · OrbitPeople HRMS
+# QubeSpace LLP · OrbitPeople HRMS
 
 A browser-local HRMS demonstration built with React, TypeScript, Vite, Tailwind CSS, Lucide React, Recharts, and React Router. The workspace starts on the Super Admin dashboard with 36 fictional employees. Sample attendance, requests, and holidays are dated relative to the day the demo is initialized.
 
@@ -55,6 +55,22 @@ Existing demo workspaces are migrated in place to the revised department master 
 ### Detailed leave workbooks
 
 Dashboard, Leave Management and Reports can download a three-sheet Excel workbook containing individual applications and employee and department summaries. The export defaults to Approved. Choose All or a specific status to change the reporting scope. The record count covers every matching application before pagination. The workbook retains both original dates; period totals apply the configured calendar and cap overlapping approved days. HR administrators can export the organization, managers their own and direct reports’ applications, and other demo roles their own records. New requests and review decisions save application and approval metadata. Older stored applications retain blank cells for metadata that was never recorded.
+
+## Configurable views and forms
+
+Employees → Directory starts with Employee Name, Employee ID, Department, Designation and Status. Edit Columns adds permitted directory fields, sets widths and changes their order. Drag the edge of a column header to resize it. Edit Filters supports typed conditions with AND or OR. View Configuration saves the current sorting, page size, filters and column settings, manages personal views, and sets the default for the current demo user. The Excel menu downloads the current columns in order for the filtered list or its selected records, across pages.
+
+HR and Super Admin users can configure existing fields from the employee editor and customer and project record forms. Settings include section and field order, visibility, width and read-only behavior. Preview and Restore Default Layout are available in the configuration panel. Required fields stay available. Layout settings are shared within the browser workspace.
+
+## Customers, projects and time entry
+
+Customer Management contains Accounts, Contacts, Leads, Opportunities, Activities, Cases, Quotes, Contracts and Campaigns. Use a record timeline to log a note, call, meeting, email activity, task, appointment, follow-up or a downloadable fictional sample attachment. The Activities list reads the same records and displays their parent. Dates and author information are recorded locally. Accounts list related customer and project records.
+
+Project Operations → Project Management combines project and task lists. Open a project to manage tasks, team assignments, milestones and sample documents. The Tasks tab offers a grid and a status-grouped Kanban view. Project completion is the rounded mean progress of non-cancelled tasks. Completed tasks count as 100 percent. A project without eligible tasks shows zero. Actual hours sum approved timesheets linked to each project or task.
+
+Daily entries support client, project, project-filtered task, billing and work description. Timesheets → Weekly timesheet edits daily drafts and submits entries through the existing approval workflow. The original Entries and Weekly calendar tabs are also available. A saved draft can be reopened in either entry screen. The project Timesheets tab shows related entries.
+
+The additive migration keeps historical timesheet labels and attaches stable project and task IDs. Existing names without a project master become project records. Customer owners, project managers, assignees and team members reference the existing employee master. New workspace collections also store related activities, milestones, project document descriptions and shared form layouts. Personal views use separate browser storage keys for each demo identity and grid.
 
 ## Data and assumptions
 
