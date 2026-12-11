@@ -66,8 +66,7 @@ export function RecordGrid({
   );
   const [panel, show] = useState(""),
     [draft, edit] = useState(view),
-    [search, query] = useState(""),
-    [available, find] = useState("");
+    [search, query] = useState("");
   const [page, paginate] = useState(1),
     [checks, check] = useState<string[]>([]),
     [title, rename] = useState("");
@@ -117,14 +116,8 @@ export function RecordGrid({
   }
   function configure(s: string) {
     edit(structuredClone(view));
-    find("");
     rename("");
     show(s);
-  }
-  function move(k: string, index: number) {
-    const columns = draft.columns.filter((c) => c !== k);
-    columns.splice(Math.max(0, index), 0, k);
-    edit({ ...draft, columns });
   }
   function saveAs(replace: boolean) {
     const s = title.trim();
@@ -193,7 +186,7 @@ export function RecordGrid({
             paginate(1);
           }}
         />
-        {["Edit Columns", "Edit Filters", "View Configuration"].map((s) => (
+        {["Edit Filters", "View Configuration"].map((s) => (
           <button className="secondary" key={s} onClick={() => configure(s)}>
             {s}
           </button>
@@ -379,85 +372,7 @@ export function RecordGrid({
       {panel && (
         <div role="dialog" className="crm-drawer" aria-label={panel}>
           <h2>{panel}</h2>
-          {panel === "Edit Columns" ? (
-            <>
-              {draft.columns.map((k, i) => (
-                <div
-                  className="crm-control"
-                  key={k}
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData("text/plain", k)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    const from = e.dataTransfer.getData("text/plain");
-                    if (draft.columns.includes(from)) move(from, i);
-                  }}
-                >
-                  <strong>{field(k)?.label}</strong>
-                  <label>
-                    Width{" "}
-                    <input
-                      type="number"
-                      min="70"
-                      max="600"
-                      value={draft.widths[k] || 160}
-                      onChange={(e) =>
-                        edit({
-                          ...draft,
-                          widths: {
-                            ...draft.widths,
-                            [k]: Math.min(600, Math.max(70, +e.target.value)),
-                          },
-                        })
-                      }
-                    />
-                  </label>
-                  <button disabled={!i} onClick={() => move(k, i - 1)}>
-                    Move Up
-                  </button>
-                  <button
-                    disabled={i === draft.columns.length - 1}
-                    onClick={() => move(k, i + 1)}
-                  >
-                    Move Down
-                  </button>
-                  <button
-                    disabled={draft.columns.length === 1}
-                    onClick={() =>
-                      edit({
-                        ...draft,
-                        columns: draft.columns.filter((c) => c !== k),
-                      })
-                    }
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-              <h3>Add Columns</h3>
-              <input
-                placeholder="Search available fields"
-                value={available}
-                onChange={(e) => find(e.target.value)}
-              />
-              {fields
-                .filter(
-                  (f) =>
-                    !draft.columns.includes(f.key) &&
-                    f.label.toLowerCase().includes(available.toLowerCase()),
-                )
-                .map((f) => (
-                  <button
-                    key={f.key}
-                    onClick={() =>
-                      edit({ ...draft, columns: [...draft.columns, f.key] })
-                    }
-                  >
-                    Add {f.label}
-                  </button>
-                ))}
-            </>
-          ) : panel === "Edit Filters" ? (
+          {panel === "Edit Filters" ? (
             <>
               <select
                 value={draft.join}
@@ -633,11 +548,7 @@ export function RecordGrid({
             <>
               <button
                 onClick={() =>
-                  edit(
-                    panel === "Edit Columns"
-                      ? { ...draft, columns: defaults, widths: {} }
-                      : { ...draft, rules: [], join: "AND" },
-                  )
+                  edit({ ...draft, rules: [], join: "AND" })
                 }
               >
                 Reset to Default

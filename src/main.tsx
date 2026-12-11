@@ -428,7 +428,8 @@ function App() {
         </section>
       </main>
     );
-  const navNames = Object.values(groups).flat(),
+  const sidebarItems = allowed.filter((name) => name !== "Contracts"),
+    navNames = Object.values(groups).flat(),
     results = allowed.filter((k) =>
       k.toLowerCase().includes(query.toLowerCase()),
     ),
@@ -467,11 +468,11 @@ function App() {
           <nav>
             {Object.entries(groups).map(
               ([title, items]) =>
-                items.some((k) => allowed.includes(k)) && (
+                items.some((k) => sidebarItems.includes(k)) && (
                   <section key={title}>
                     <h5>{title}</h5>
                     {items
-                      .filter((k) => allowed.includes(k))
+                      .filter((k) => sidebarItems.includes(k))
                       .map((k) => {
                         const I =
                           icons[navNames.indexOf(k)] ||

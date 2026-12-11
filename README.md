@@ -58,7 +58,7 @@ Dashboard, Leave Management and Reports can download a three-sheet Excel workboo
 
 ## Configurable views and forms
 
-Employees → Directory starts with Employee Name, Employee ID, Department, Designation and Status. Edit Columns adds permitted directory fields, sets widths and changes their order. Drag the edge of a column header to resize it. Edit Filters supports typed conditions with AND or OR. View Configuration saves the current sorting, page size, filters and column settings, manages personal views, and sets the default for the current demo user. The Excel menu downloads the current columns in order for the filtered list or its selected records, across pages.
+Employees → Directory starts with Employee Name, Employee ID, Department, Designation and Status. Drag the edge of a column header to resize it. Edit Filters supports typed conditions with AND or OR. View Configuration saves the current sorting, page size, filters and column settings, manages personal views, and sets the default for the current demo user. The Excel menu downloads the current columns in order for the filtered list or its selected records, across pages.
 
 HR and Super Admin users can configure existing fields from the employee editor and customer and project record forms. Settings include section and field order, visibility, width and read-only behavior. Preview and Restore Default Layout are available in the configuration panel. Required fields stay available. Layout settings are shared within the browser workspace.
 
