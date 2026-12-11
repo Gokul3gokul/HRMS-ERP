@@ -428,7 +428,7 @@ function App() {
         </section>
       </main>
     );
-  const sidebarItems = allowed.filter((name) => name !== "Contracts"),
+  const sidebarItems = allowed.filter((name) => !["Quotes", "Contracts", "Campaigns"].includes(name)),
     navNames = Object.values(groups).flat(),
     results = allowed.filter((k) =>
       k.toLowerCase().includes(query.toLowerCase()),
