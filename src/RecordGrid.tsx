@@ -66,7 +66,8 @@ export function RecordGrid({
   );
   const [panel, show] = useState(""),
     [draft, edit] = useState(view),
-    [search, query] = useState("");
+    [search, query] = useState(""),
+    [available, find] = useState("");
   const [page, paginate] = useState(1),
     [checks, check] = useState<string[]>([]),
     [title, rename] = useState("");
@@ -116,8 +117,14 @@ export function RecordGrid({
   }
   function configure(s: string) {
     edit(structuredClone(view));
+    find("");
     rename("");
     show(s);
+  }
+  function move(k: string, index: number) {
+    const columns = draft.columns.filter((c) => c !== k);
+    columns.splice(Math.max(0, index), 0, k);
+    edit({ ...draft, columns });
   }
   function saveAs(replace: boolean) {
     const s = title.trim();
@@ -186,7 +193,7 @@ export function RecordGrid({
             paginate(1);
           }}
         />
-        {["Edit Filters", "View Configuration"].map((s) => (
+        {["Edit Columns", "Edit Filters", "View Configuration"].map((s) => (
           <button className="secondary" key={s} onClick={() => configure(s)}>
             {s}
           </button>
@@ -256,41 +263,6 @@ export function RecordGrid({
                     {field(k)!.label}{" "}
                     {view.sort === k ? (view.descending ? "↓" : "↑") : ""}
                   </button>
-                  <span
-                    className="resize-column"
-                    onPointerDown={(e) => {
-                      const x = e.clientX,
-                        w = view.widths[k] || 160;
-                      e.preventDefault();
-                      const drag = new AbortController();
-                      const options = { signal: drag.signal };
-                      window.addEventListener(
-                        "pointermove",
-                        (event) => {
-                          const width = Math.max(
-                            70,
-                            Math.min(600, w + event.clientX - x),
-                          );
-                          set((current) => ({
-                            ...current,
-                            widths: { ...current.widths, [k]: width },
-                          }));
-                        },
-                        options,
-                      );
-                      for (const event of [
-                        "pointerup",
-                        "pointercancel",
-                        "blur",
-                      ]) {
-                        window.addEventListener(
-                          event,
-                          () => drag.abort(),
-                          options,
-                        );
-                      }
-                    }}
-                  />
                 </th>
               ))}
               <th>Manage</th>
@@ -372,7 +344,67 @@ export function RecordGrid({
       {panel && (
         <div role="dialog" className="crm-drawer" aria-label={panel}>
           <h2>{panel}</h2>
-          {panel === "Edit Filters" ? (
+          {panel === "Edit Columns" ? (
+            <>
+              {draft.columns.map((k, i) => (
+                <div
+                  className="crm-control"
+                  key={k}
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData("text/plain", k)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    const from = e.dataTransfer.getData("text/plain");
+                    if (draft.columns.includes(from)) move(from, i);
+                  }}
+                >
+                  <strong>{field(k)?.label}</strong>
+                  <button disabled={!i} onClick={() => move(k, i - 1)}>
+                    Move Up
+                  </button>
+                  <button
+                    disabled={i === draft.columns.length - 1}
+                    onClick={() => move(k, i + 1)}
+                  >
+                    Move Down
+                  </button>
+                  <button
+                    disabled={draft.columns.length === 1}
+                    onClick={() =>
+                      edit({
+                        ...draft,
+                        columns: draft.columns.filter((c) => c !== k),
+                      })
+                    }
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              <h3>Add Columns</h3>
+              <input
+                placeholder="Search available fields"
+                value={available}
+                onChange={(e) => find(e.target.value)}
+              />
+              {fields
+                .filter(
+                  (f) =>
+                    !draft.columns.includes(f.key) &&
+                    f.label.toLowerCase().includes(available.toLowerCase()),
+                )
+                .map((f) => (
+                  <button
+                    key={f.key}
+                    onClick={() =>
+                      edit({ ...draft, columns: [...draft.columns, f.key] })
+                    }
+                  >
+                    Add {f.label}
+                  </button>
+                ))}
+            </>
+          ) : panel === "Edit Filters" ? (
             <>
               <select
                 value={draft.join}
@@ -548,7 +580,11 @@ export function RecordGrid({
             <>
               <button
                 onClick={() =>
-                  edit({ ...draft, rules: [], join: "AND" })
+                  edit(
+                    panel === "Edit Columns"
+                      ? { ...draft, columns: defaults }
+                      : { ...draft, rules: [], join: "AND" },
+                  )
                 }
               >
                 Reset to Default

@@ -37,15 +37,6 @@
 .record-grid th {
   position: relative;
 }
-.resize-column {
-  position: absolute;
-  right: 0;
-  top: 0;
-  height: 100%;
-  width: 8px;
-  cursor: col-resize;
-  touch-action: none;
-}
 .crm-fields,
 .crm-split {
   display: grid;
